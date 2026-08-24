@@ -4,76 +4,122 @@ import React from 'react';
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { topicsData } from "@/data/topics";
+import { kubernetesTopicsData } from "@/data/kubernetesTopics";
 import { useAI } from '@/context/AIContext';
 
 export default function RightSidebar() {
   const pathname = usePathname();
   const { completedProjectTopics } = useAI();
 
-  // Find the current topic based on pathname
+  const isKubernetes = pathname.startsWith('/kubernetes');
   const isHomepage = pathname === '/';
+  const isK8sOverview = pathname === '/kubernetes';
   const isProjectMode = pathname === '/project-mode';
-  const topic = topicsData.find(t => '/' + t.slug === pathname);
-  
-  // Calculate reading time safely (avoiding JSON.stringify on React elements)
+
+  // Find active topic across both curricula
+  const nodeTopic = !isKubernetes ? topicsData.find(t => '/' + t.slug === pathname) : null;
+  const k8sSlug = isKubernetes ? pathname.replace('/kubernetes/', '').replace('/kubernetes', '') : '';
+  const k8sTopic = isKubernetes ? kubernetesTopicsData.find(t => t.slug === k8sSlug) : null;
+
+  // Calculate accurate reading time for the active topic
   let readingTime = "3 min read";
-  if (topic) {
+  let activeDifficulty = "Beginner";
+  
+  if (k8sTopic) {
+    activeDifficulty = k8sTopic.difficulty;
     let charCount = 0;
-    if (topic.title) charCount += topic.title.length;
-    if (topic.description) charCount += topic.description.length;
-    if (topic.paragraphs) charCount += topic.paragraphs.length * 300; // estimate 300 chars per paragraph
-    if (topic.basicExample) charCount += topic.basicExample.length;
-    if (topic.advancedExample) charCount += topic.advancedExample.length;
-    if (topic.extraExamples) charCount += topic.extraExamples.length * 500;
+    if (k8sTopic.title) charCount += k8sTopic.title.length;
+    if (k8sTopic.description) charCount += k8sTopic.description.length;
+    if (k8sTopic.feynmanAnalogy) charCount += k8sTopic.feynmanAnalogy.text.length + 200;
+    if (k8sTopic.crashLab) charCount += k8sTopic.crashLab.symptom.length + k8sTopic.crashLab.rootCause.length + 300;
+    if (k8sTopic.paragraphs) charCount += k8sTopic.paragraphs.length * 350;
+    if (k8sTopic.basicExample) charCount += k8sTopic.basicExample.length;
+    if (k8sTopic.advancedExample) charCount += k8sTopic.advancedExample.length;
+    if (k8sTopic.spotTheBug) charCount += k8sTopic.spotTheBug.explanation.length + 250;
+    if (k8sTopic.quiz) charCount += k8sTopic.quiz.questions.length * 300;
+
+    const mins = Math.max(2, Math.ceil(charCount / 900));
+    readingTime = `${mins} min read`;
+  } else if (nodeTopic) {
+    activeDifficulty = nodeTopic.difficulty || 'Beginner';
+    let charCount = 0;
+    if (nodeTopic.title) charCount += nodeTopic.title.length;
+    if (nodeTopic.description) charCount += nodeTopic.description.length;
+    if (nodeTopic.paragraphs) charCount += nodeTopic.paragraphs.length * 300;
+    if (nodeTopic.basicExample) charCount += nodeTopic.basicExample.length;
+    if (nodeTopic.advancedExample) charCount += nodeTopic.advancedExample.length;
+    if (nodeTopic.extraExamples) charCount += nodeTopic.extraExamples.length * 500;
     
-    // Roughly 1000 characters per minute of reading code/technical docs
     const mins = Math.max(1, Math.ceil(charCount / 1000));
     readingTime = `${mins} min read`;
   }
 
-  // Dynamic Table of Contents
-  const tocLinks = [];
+  // Dynamic Table of Contents based on context
+  const tocLinks: { name: string; href: string }[] = [];
+
   if (isHomepage) {
     tocLinks.push(
       { name: "Overview", href: "#overview" },
-      { name: "Interactive Example", href: "#interactive-example" },
+      { name: "Interactive Sandbox", href: "#interactive-example" },
       { name: "The 40-Topic Path", href: "#topics" }
     );
-  } else if (topic) {
+  } else if (isK8sOverview) {
+    tocLinks.push(
+      { name: "Masterclass Pillars", href: "#pillars" },
+      { name: "Curriculum Modules", href: "#curriculum" },
+      { name: "GSoC 2027 Strategy", href: "#strategy" }
+    );
+  } else if (k8sTopic) {
     tocLinks.push({ name: "Overview", href: "#overview" });
-    
-    if (topic.imageUrl) {
+    if (k8sTopic.feynmanAnalogy) {
+      tocLinks.push({ name: "💡 Feynman Model", href: "#feynman" });
+    }
+    if (k8sTopic.crashLab) {
+      tocLinks.push({ name: "🚨 The Crash Lab", href: "#crash-lab" });
+    }
+    tocLinks.push({ name: "⚙️ Core Implementation", href: "#implementation" });
+    if (k8sTopic.advancedTitle) {
+      tocLinks.push({ name: "🔬 Deep Dive", href: "#advanced" });
+    }
+    if (k8sTopic.spotTheBug) {
+      tocLinks.push({ name: "🎯 Spot-The-Bug", href: "#spot-bug" });
+    }
+    if (k8sTopic.quiz) {
+      tocLinks.push({ name: "🧪 Diagnostic Quiz", href: "#quiz" });
+    }
+  } else if (nodeTopic) {
+    tocLinks.push({ name: "Overview", href: "#overview" });
+    if (nodeTopic.imageUrl) {
       tocLinks.push({ name: "Architecture Diagram", href: "#architecture" });
     }
-    
     tocLinks.push({ name: "Content", href: "#content" });
     tocLinks.push({ name: "Basic Example", href: "#basic-example" });
-    tocLinks.push({ name: topic.advancedTitle || "Real-World Example", href: "#real-world-example" });
-    
-    if (topic.extraExamples) {
-      topic.extraExamples.forEach((ex, idx) => {
-        tocLinks.push({ name: ex.title, href: `#extra-example-${idx}` });
-      });
+    if (nodeTopic.advancedExample) {
+      tocLinks.push({ name: "Advanced Example", href: "#advanced-example" });
     }
-    
-    if (topic.miniProject) {
-      tocLinks.push({ name: "Module Capstone", href: "#capstone" });
+    if (nodeTopic.extraExamples && nodeTopic.extraExamples.length > 0) {
+      tocLinks.push({ name: "More Examples", href: "#more-examples" });
     }
-    
-    if (topic.quiz) {
-      tocLinks.push({ name: "Module Quiz", href: "#quiz" });
+    if (nodeTopic.quiz) {
+      tocLinks.push({ name: "Quiz", href: "#quiz" });
     }
   }
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Reading Time (Hide on Project Mode) */}
-      {!isHomepage && !isProjectMode && (
-        <div className="mb-8 flex items-center text-xs font-medium text-text-muted bg-primary/5 px-3 py-1.5 rounded-lg w-fit border border-primary/10">
-          <svg className="w-3.5 h-3.5 mr-2 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          {readingTime}
+    <div className="w-full flex flex-col h-full pl-6 pr-4 py-8 text-sm">
+      {/* Topic Metadata Pills */}
+      {(nodeTopic || k8sTopic) && (
+        <div className="mb-6 p-3.5 rounded-xl border border-border bg-card/60 backdrop-blur-xs flex items-center justify-between">
+          <div className="flex items-center space-x-1.5 text-text-muted text-[12px]">
+            <svg className="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span className="font-medium text-foreground">{readingTime}</span>
+          </div>
+
+          <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+            {activeDifficulty}
+          </span>
         </div>
       )}
 
@@ -81,6 +127,7 @@ export default function RightSidebar() {
       <h4 className="text-[11px] font-semibold text-text-muted mb-4 uppercase tracking-[0.15em]">
         {isProjectMode ? "Project Progress" : "On this page"}
       </h4>
+
       <nav className={`flex flex-col space-y-1 mb-10 ${isProjectMode ? 'overflow-y-auto max-h-[40vh] pr-2 custom-scrollbar' : ''}`}>
         {isProjectMode ? (
           topicsData.map((t, idx) => {
@@ -122,15 +169,9 @@ export default function RightSidebar() {
       <div className="flex flex-col space-y-2 mb-10">
         <a href="https://discord.gg/rjSyBNCcSP" target="_blank" rel="noopener noreferrer" className="flex items-center text-[13px] text-text-secondary hover:text-foreground transition-colors group">
           <svg className="w-4 h-4 mr-3 opacity-60 group-hover:opacity-100 group-hover:text-[#5865F2] transition-colors" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/>
+            <path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.0777.0777 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/>
           </svg>
           Join Discord
-        </a>
-        <a href="#" className="flex items-center text-[13px] text-text-secondary hover:text-foreground transition-colors group">
-          <svg className="w-4 h-4 mr-3 opacity-60 group-hover:opacity-100 group-hover:text-[#1DA1F2] transition-colors" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z"/>
-          </svg>
-          Follow on X
         </a>
         <a href="https://github.com/NetPranav/Magnm-Documentation" target="_blank" rel="noopener noreferrer" className="flex items-center text-[13px] text-text-secondary hover:text-foreground transition-colors group">
           <svg className="w-4 h-4 mr-3 opacity-60 group-hover:opacity-100 transition-opacity" fill="currentColor" viewBox="0 0 24 24">
@@ -140,7 +181,7 @@ export default function RightSidebar() {
         </a>
       </div>
       
-      {/* Learn By Project */}
+      {/* Constant Learn By Project Button (Restored Original Design) */}
       {!isProjectMode && (
         <div className="mt-auto pt-8 border-t border-border mb-4">
           <Link 

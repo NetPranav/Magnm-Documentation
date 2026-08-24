@@ -4,59 +4,125 @@ import React from 'react';
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { topicsData } from "@/data/topics";
+import { kubernetesTopicsData } from "@/data/kubernetesTopics";
 import { useSession, signIn, signOut } from "next-auth/react";
 
 export default function LeftSidebar() {
   const pathname = usePathname();
   const { data: session } = useSession();
+  const isKubernetes = pathname.startsWith('/kubernetes');
 
   return (
     <div className="flex flex-col h-full w-full relative bg-sidebar">
       <div className="relative flex-1 min-h-0">
         <nav className="h-full flex flex-col space-y-0.5 px-5 py-8 overflow-y-auto overscroll-contain no-scrollbar pb-12">
-        <h3 className="text-[11px] font-semibold text-text-muted mb-2 px-3 uppercase tracking-[0.15em]">
-          Getting Started
-        </h3>
-        <Link
-          href="/"
-          className={`px-3 py-[7px] text-[13px] rounded-lg transition-all duration-200 ${
-            pathname === "/"
-              ? "bg-primary/10 text-primary-dark font-medium"
-              : "text-text-secondary hover:bg-primary/5 hover:text-foreground"
-          }`}
-        >
-          Overview
-        </Link>
+          {isKubernetes ? (
+            /* Kubernetes Track Navigation */
+            <>
+              <div className="flex items-center justify-between px-3 mb-2">
+                <h3 className="text-[11px] font-semibold text-primary-dark uppercase tracking-[0.15em]">
+                  Kubernetes & AI Track
+                </h3>
+                <span className="text-[10px] px-1.5 py-0.5 bg-primary/10 text-primary-dark rounded font-mono font-bold">
+                  29 Topics
+                </span>
+              </div>
 
-        {(() => {
-          let currentSection = "";
-          return topicsData.map((topic, idx) => {
-            const isNewSection = topic.section !== currentSection;
-            if (isNewSection) currentSection = topic.section;
-            
-            const isActive = pathname === `/${topic.slug}`;
+              <Link
+                href="/kubernetes"
+                className={`px-3 py-[7px] text-[13px] rounded-lg transition-all duration-200 mb-2 ${
+                  pathname === "/kubernetes"
+                    ? "bg-primary/10 text-primary-dark font-medium"
+                    : "text-text-secondary hover:bg-primary/5 hover:text-foreground"
+                }`}
+              >
+                🏁 Overview & Roadmap
+              </Link>
 
-            return (
-              <React.Fragment key={topic.id}>
-                {isNewSection && (
-                  <h3 className="text-[11px] font-semibold text-text-muted mt-7 mb-2 px-3 uppercase tracking-[0.15em]">
-                    {topic.section}
-                  </h3>
-                )}
-                <Link
-                  href={`/${topic.slug}`}
-                  className={`px-3 py-[7px] text-[13px] rounded-lg transition-all duration-200 ${
-                    isActive
-                      ? "bg-primary/10 text-primary-dark font-medium"
-                      : "text-text-secondary hover:bg-primary/5 hover:text-foreground"
-                  }`}
-                >
-                  {topic.id}. {topic.shortTitle}
-                </Link>
-              </React.Fragment>
-            );
-          });
-        })()}
+              {(() => {
+                let currentSection = "";
+                return kubernetesTopicsData.map((topic) => {
+                  const isNewSection = topic.section !== currentSection;
+                  if (isNewSection) currentSection = topic.section;
+
+                  const isActive = pathname === `/kubernetes/${topic.slug}`;
+
+                  return (
+                    <React.Fragment key={topic.id}>
+                      {isNewSection && (
+                        <h3 className="text-[11px] font-semibold text-text-muted mt-6 mb-2 px-3 uppercase tracking-[0.15em]">
+                          {topic.section}
+                        </h3>
+                      )}
+                      <Link
+                        href={`/kubernetes/${topic.slug}`}
+                        className={`px-3 py-[7px] text-[13px] rounded-lg transition-all duration-200 flex items-center justify-between ${
+                          isActive
+                            ? "bg-primary/10 text-primary-dark font-medium"
+                            : "text-text-secondary hover:bg-primary/5 hover:text-foreground"
+                        }`}
+                      >
+                        <span className="truncate mr-2">
+                          <span className="font-mono text-[11px] text-text-muted mr-1.5">{topic.id}</span>
+                          {topic.shortTitle}
+                        </span>
+                        {topic.feynmanAnalogy && (
+                          <span className="text-[10px] text-amber-600 dark:text-amber-400 shrink-0">💡</span>
+                        )}
+                      </Link>
+                    </React.Fragment>
+                  );
+                });
+              })()}
+            </>
+          ) : (
+            /* Existing Node.js Track Navigation */
+            <>
+              <h3 className="text-[11px] font-semibold text-text-muted mb-2 px-3 uppercase tracking-[0.15em]">
+                Getting Started
+              </h3>
+              <Link
+                href="/"
+                className={`px-3 py-[7px] text-[13px] rounded-lg transition-all duration-200 ${
+                  pathname === "/"
+                    ? "bg-primary/10 text-primary-dark font-medium"
+                    : "text-text-secondary hover:bg-primary/5 hover:text-foreground"
+                }`}
+              >
+                Overview
+              </Link>
+
+              {(() => {
+                let currentSection = "";
+                return topicsData.map((topic) => {
+                  const isNewSection = topic.section !== currentSection;
+                  if (isNewSection) currentSection = topic.section;
+
+                  const isActive = pathname === `/${topic.slug}`;
+
+                  return (
+                    <React.Fragment key={topic.id}>
+                      {isNewSection && (
+                        <h3 className="text-[11px] font-semibold text-text-muted mt-7 mb-2 px-3 uppercase tracking-[0.15em]">
+                          {topic.section}
+                        </h3>
+                      )}
+                      <Link
+                        href={`/${topic.slug}`}
+                        className={`px-3 py-[7px] text-[13px] rounded-lg transition-all duration-200 ${
+                          isActive
+                            ? "bg-primary/10 text-primary-dark font-medium"
+                            : "text-text-secondary hover:bg-primary/5 hover:text-foreground"
+                        }`}
+                      >
+                        {topic.id}. {topic.shortTitle}
+                      </Link>
+                    </React.Fragment>
+                  );
+                });
+              })()}
+            </>
+          )}
         </nav>
 
         {/* Gradient Fade Overlay */}
