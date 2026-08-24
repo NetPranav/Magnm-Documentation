@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { usePathname } from 'next/navigation';
 import { useAI } from '@/context/AIContext';
 
 interface ResponsiveLayoutProps {
@@ -15,76 +16,21 @@ export default function ResponsiveLayout({
   children,
 }: ResponsiveLayoutProps) {
   const { isSearchOpen } = useAI();
+  const pathname = usePathname();
+  const isProjectMode = pathname === '/project-mode';
+
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const touchRef = useRef({ startX: 0, startY: 0 });
 
-  // Lock body scroll when sidebar is open on mobile
-  useEffect(() => {
-    if (sidebarOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [sidebarOpen]);
-
-  // Swipe gesture detection
-  const handleTouchStart = useCallback((e: TouchEvent) => {
-    touchRef.current = {
-      startX: e.touches[0].clientX,
-      startY: e.touches[0].clientY,
-    };
-  }, []);
-
-  const handleTouchEnd = useCallback(
-    (e: TouchEvent) => {
-      const dx = e.changedTouches[0].clientX - touchRef.current.startX;
-      const dy = e.changedTouches[0].clientY - touchRef.current.startY;
-      const startX = touchRef.current.startX;
-
-      // Must be a primarily horizontal swipe
-      if (Math.abs(dx) < Math.abs(dy) * 1.3) return;
-      // Minimum swipe distance
-      if (Math.abs(dx) < 40) return;
-
-      if (dx > 0 && !sidebarOpen) {
-        // Swipe RIGHT to open sidebar
-        // Start zone: <150px from left edge
-        if (startX < 150) {
-          setSidebarOpen(true);
-        }
-      } else if (dx < 0 && sidebarOpen) {
-        // Swipe LEFT to close sidebar
-        setSidebarOpen(false);
-      }
-    },
-    [sidebarOpen]
-  );
-
-  useEffect(() => {
-    // Only attach swipe listeners on small screens
-    const mq = window.matchMedia('(max-width: 1023px)');
-    const attach = () => {
-      if (mq.matches) {
-        window.addEventListener('touchstart', handleTouchStart, { passive: true });
-        window.addEventListener('touchend', handleTouchEnd, { passive: true });
-      } else {
-        window.removeEventListener('touchstart', handleTouchStart);
-        window.removeEventListener('touchend', handleTouchEnd);
-        setSidebarOpen(false);
-      }
-    };
-    attach();
-    mq.addEventListener('change', attach);
-    return () => {
-      mq.removeEventListener('change', attach);
-      window.removeEventListener('touchstart', handleTouchStart);
-      window.removeEventListener('touchend', handleTouchEnd);
-    };
-  }, [handleTouchStart, handleTouchEnd]);
+  // If in project mode, render full-bleed IDE layout without documentation sidebars
+  if (isProjectMode) {
+    return (
+      <div className="flex-1 w-full h-[calc(100vh-3.5rem)] overflow-hidden flex flex-col bg-[#181818]">
+        {children}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-1 max-w-[1400px] w-full mx-auto relative overflow-hidden">
