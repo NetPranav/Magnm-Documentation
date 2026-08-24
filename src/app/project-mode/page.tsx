@@ -1,34 +1,24 @@
 import ProjectRunner from '@/components/ProjectRunner';
 import { Metadata } from 'next';
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
-import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
-  title: 'Project Mode | Magnum Documentation',
-  description: 'Learn Node.js by building a real-time collaborative text editor.',
+  title: 'Learn By Project & Connected Repositories | Magnum Documentation',
+  description: 'Master systems and cloud-native architecture by analyzing repositories file-by-file with interactive coding challenges.',
 };
 
-export default async function ProjectModePage() {
-  const session = await getServerSession(authOptions);
-  
-  if (!session?.user) {
-    redirect('/');
-  }
-
+export default function ProjectModePage() {
   return (
-    <div className="h-full w-full flex flex-col p-6 animate-fade-in">
-      <div className="mb-6">
-        <h1 className="text-3xl font-serif font-semibold text-foreground">
-          Capstone: Real-Time Collaborative Text Editor
+    <div className="h-full w-full flex flex-col p-4 sm:p-6 animate-fade-in">
+      <div className="mb-4">
+        <h1 className="text-2xl sm:text-3xl font-serif font-semibold text-foreground">
+          Interactive Project Mode: Connect Repositories & Learn File-by-File
         </h1>
-        <p className="text-text-secondary mt-2">
-          Master Node.js by building a WebSockets-based real-time editor from scratch. 
-          The AI will guide you through all 40 topics, step by step.
+        <p className="text-text-secondary text-xs sm:text-sm mt-1">
+          Connect your GitHub repository or study open-source presets. The AI breaks down the architecture line-by-line in topological dependency order with persistent progress saving.
         </p>
       </div>
       
-      <div className="flex-1 bg-background border border-border rounded-xl shadow-sm overflow-hidden flex flex-col min-h-[600px]">
+      <div className="flex-1 bg-background border border-border rounded-xl shadow-sm overflow-hidden flex flex-col min-h-[650px]">
         <ProjectRunner />
       </div>
     </div>

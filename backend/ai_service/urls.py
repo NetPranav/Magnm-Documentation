@@ -7,7 +7,8 @@ urlpatterns = [
     path('load/', views.GetInjectionsView.as_view(), name='load_injections'),
     path('project/save/', views.SaveProjectProgressView.as_view(), name='save_project'),
     path('project/load/', views.GetProjectProgressView.as_view(), name='load_project'),
-    path('project/evaluate/', views.ProjectEvaluateView.as_view(), name='evaluate_project'),
-    path('project/hint/', views.ProjectHintView.as_view(), name='hint_project'),
-    path('project/challenge/', views.ProjectChallengeView.as_view(), name='challenge_project'),
+    path('repo/connect/', views.ConnectRepositoryView.as_view(), name='connect_repo'),
+    path('repo/progress/', views.GetRepoProgressView.as_view(), name='get_repo_progress'),
+    path('repo/explain/', views.RepoStepExplainView.as_view(), name='explain_repo_step'),
+    path('repo/save/', views.SaveRepoProgressView.as_view(), name='save_repo_progress'),
 ]
